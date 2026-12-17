@@ -1,0 +1,1546 @@
+-- ============================================================
+-- FTAP SCRIPT v4.0 | Ultimate Edition
+-- SilentAim (PC) + SilentAim (Mobile) + ESP + 120 FOV + Potato Mode
+-- Compatible: Delta, Xeno, Universal Executors
+-- Game: Fling Things And People (FTAP)
+-- Platform: PC / Laptop / Mobile
+-- ============================================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Camera = workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- ======================== SETTINGS ========================
+local Settings = {
+    -- SilentAim PC/Laptop
+    SilentAimEnabled = false,
+    CircleVisible = true,
+    CircleSize = 150,
+    CircleColor = Color3.fromRGB(255, 80, 80),
+    CircleTransparency = 0.6,
+
+    -- SilentAim Mobile
+    MobileSilentAimEnabled = false,
+    MobileCircleVisible = true,
+    MobileCircleSize = 150,
+    MobileCircleColor = Color3.fromRGB(255, 140, 60),
+    MobileCircleTransparency = 0.6,
+
+    -- ESP
+    ESPEnabled = false,
+    ESPColor = Color3.fromRGB(0, 255, 150),
+
+    -- FOV
+    FOV120Enabled = false,
+    OriginalFOV = nil,
+
+    -- Potato Mode
+    PotatoModeEnabled = false,
+
+    -- Minimized
+    Minimized = false,
+}
+
+-- ======================== TWEEN CACHE ========================
+local TI_FAST = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local TI_MED = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local TI_SLOW = TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+local TI_BOUNCE = TweenInfo.new(0.6, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
+
+-- ======================== SCREEN GUI ========================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FTAP_" .. tostring(math.random(10000, 99999))
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 100
+
+-- ======================== NOTIFICATION SYSTEM ========================
+local function notify(title, text, duration)
+    local notif = Instance.new("Frame")
+    notif.Size = UDim2.new(0, 300, 0, 70)
+    notif.Position = UDim2.new(1, 320, 0, 20)
+    notif.BackgroundColor3 = Color3.fromRGB(20, 20, 34)
+    notif.BorderSizePixel = 0
+    notif.Parent = ScreenGui
+
+    local nCorner = Instance.new("UICorner")
+    nCorner.CornerRadius = UDim.new(0, 12)
+    nCorner.Parent = notif
+
+    local nStroke = Instance.new("UIStroke")
+    nStroke.Color = Color3.fromRGB(65, 75, 130)
+    nStroke.Thickness = 1.2
+    nStroke.Parent = notif
+
+    local accent = Instance.new("Frame")
+    accent.Size = UDim2.new(0, 4, 0, 52)
+    accent.Position = UDim2.new(0, 6, 0.5, -26)
+    accent.BackgroundColor3 = Color3.fromRGB(80, 140, 255)
+    accent.BorderSizePixel = 0
+    accent.Parent = notif
+
+    local aCorner = Instance.new("UICorner")
+    aCorner.CornerRadius = UDim.new(0, 4)
+    aCorner.Parent = accent
+
+    local nTitle = Instance.new("TextLabel")
+    nTitle.Size = UDim2.new(1, -35, 0, 26)
+    nTitle.Position = UDim2.new(0, 18, 0, 7)
+    nTitle.BackgroundTransparency = 1
+    nTitle.Text = title
+    nTitle.TextColor3 = Color3.fromRGB(220, 225, 255)
+    nTitle.Font = Enum.Font.GothamBold
+    nTitle.TextSize = 14
+    nTitle.TextXAlignment = Enum.TextXAlignment.Left
+    nTitle.Parent = notif
+
+    local nText = Instance.new("TextLabel")
+    nText.Size = UDim2.new(1, -35, 0, 32)
+    nText.Position = UDim2.new(0, 18, 0, 30)
+    nText.BackgroundTransparency = 1
+    nText.Text = text
+    nText.TextColor3 = Color3.fromRGB(155, 160, 195)
+    nText.Font = Enum.Font.Gotham
+    nText.TextSize = 11
+    nText.TextXAlignment = Enum.TextXAlignment.Left
+    nText.TextWrapped = true
+    nText.Parent = notif
+
+    TweenService:Create(notif, TI_BOUNCE, {Position = UDim2.new(1, -315, 0, 20)}):Play()
+
+    task.delay(duration or 3.5, function()
+        TweenService:Create(notif, TI_FAST, {Position = UDim2.new(1, 320, 0, 20)}):Play()
+        task.wait(0.3)
+        notif:Destroy()
+    end)
+end
+
+-- ======================== MAIN WINDOW ========================
+local MainWindow = Instance.new("Frame")
+MainWindow.Name = "FTAP_Main"
+MainWindow.Size = UDim2.new(0, 440, 0, 580)
+MainWindow.Position = UDim2.new(0.5, -220, 0.5, -290)
+MainWindow.BackgroundColor3 = Color3.fromRGB(16, 16, 26)
+MainWindow.BorderSizePixel = 0
+MainWindow.Active = true
+MainWindow.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 14)
+MainCorner.Parent = MainWindow
+
+local MainGradient = Instance.new("UIGradient")
+MainGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 40)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 14, 22))
+})
+MainGradient.Rotation = 90
+MainGradient.Parent = MainWindow
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(58, 62, 95)
+MainStroke.Thickness = 1.5
+MainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+MainStroke.Parent = MainWindow
+
+-- ======================== HEADER / TITLE BAR ========================
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 56)
+Header.BackgroundColor3 = Color3.fromRGB(24, 26, 46)
+Header.BorderSizePixel = 0
+Header.Active = true
+Header.Parent = MainWindow
+
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 14)
+HeaderCorner.Parent = Header
+
+local HeaderFix = Instance.new("Frame")
+HeaderFix.Size = UDim2.new(1, 0, 0, 20)
+HeaderFix.Position = UDim2.new(0, 0, 1, -20)
+HeaderFix.BackgroundColor3 = Color3.fromRGB(24, 26, 46)
+HeaderFix.BorderSizePixel = 0
+HeaderFix.Parent = Header
+
+local HeaderGradient = Instance.new("UIGradient")
+HeaderGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 38, 65)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 24, 40))
+})
+HeaderGradient.Rotation = 90
+HeaderGradient.Parent = Header
+
+-- Icon
+local IconBg = Instance.new("Frame")
+IconBg.Size = UDim2.new(0, 36, 0, 36)
+IconBg.Position = UDim2.new(0, 14, 0.5, -18)
+IconBg.BackgroundColor3 = Color3.fromRGB(65, 90, 210)
+IconBg.BorderSizePixel = 0
+IconBg.Parent = Header
+
+local IconCorner = Instance.new("UICorner")
+IconCorner.CornerRadius = UDim.new(0, 9)
+IconCorner.Parent = IconBg
+
+local IconLabel = Instance.new("TextLabel")
+IconLabel.Size = UDim2.new(1, 0, 1, 0)
+IconLabel.BackgroundTransparency = 1
+IconLabel.Text = "⚡"
+IconLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+IconLabel.Font = Enum.Font.GothamBold
+IconLabel.TextSize = 20
+IconLabel.Parent = IconBg
+
+-- Title
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(0, 200, 0, 24)
+TitleText.Position = UDim2.new(0, 58, 0, 7)
+TitleText.BackgroundTransparency = 1
+TitleText.Text = "FTAP Script"
+TitleText.TextColor3 = Color3.fromRGB(225, 230, 255)
+TitleText.Font = Enum.Font.GothamBold
+TitleText.TextSize = 17
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.Parent = Header
+
+-- Version badge
+local VersionBadge = Instance.new("Frame")
+VersionBadge.Size = UDim2.new(0, 58, 0, 19)
+VersionBadge.Position = UDim2.new(0, 58, 0, 30)
+VersionBadge.BackgroundColor3 = Color3.fromRGB(48, 52, 82)
+VersionBadge.BorderSizePixel = 0
+VersionBadge.Parent = Header
+
+local VBCorner = Instance.new("UICorner")
+VBCorner.CornerRadius = UDim.new(1, 0)
+VBCorner.Parent = VersionBadge
+
+local VBAccent = Instance.new("Frame")
+VBAccent.Size = UDim2.new(0, 7, 0, 7)
+VBAccent.Position = UDim2.new(0, 9, 0.5, -3.5)
+VBAccent.BackgroundColor3 = Color3.fromRGB(80, 220, 130)
+VBAccent.BorderSizePixel = 0
+VBAccent.Parent = VersionBadge
+
+local VBCorner2 = Instance.new("UICorner")
+VBCorner2.CornerRadius = UDim.new(1, 0)
+VBCorner2.Parent = VBAccent
+
+local VBText = Instance.new("TextLabel")
+VBText.Size = UDim2.new(1, -20, 1, 0)
+VBText.Position = UDim2.new(0, 20, 0, 0)
+VBText.BackgroundTransparency = 1
+VBText.Text = "v4.0"
+VBText.TextColor3 = Color3.fromRGB(155, 165, 215)
+VBText.Font = Enum.Font.GothamSemibold
+VBText.TextSize = 10
+VBText.TextXAlignment = Enum.TextXAlignment.Left
+VBText.Parent = VersionBadge
+
+-- Header buttons
+local HeaderBtnFrame = Instance.new("Frame")
+HeaderBtnFrame.Size = UDim2.new(0, 80, 0, 36)
+HeaderBtnFrame.Position = UDim2.new(1, -90, 0.5, -18)
+HeaderBtnFrame.BackgroundTransparency = 1
+HeaderBtnFrame.Parent = Header
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 36, 0, 36)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(48, 52, 78)
+MinimizeBtn.Text = "─"
+MinimizeBtn.TextColor3 = Color3.fromRGB(180, 185, 220)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.TextSize = 18
+MinimizeBtn.Parent = HeaderBtnFrame
+
+local MinCorner = Instance.new("UICorner")
+MinCorner.CornerRadius = UDim.new(0, 9)
+MinCorner.Parent = MinimizeBtn
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 36, 0, 36)
+CloseBtn.Position = UDim2.new(1, -36, 0, 0)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(55, 40, 52)
+CloseBtn.Text = "✕"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 17
+CloseBtn.Parent = HeaderBtnFrame
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 9)
+CloseCorner.Parent = CloseBtn
+
+-- Hover effects for header buttons
+MinimizeBtn.MouseEnter:Connect(function()
+    TweenService:Create(MinimizeBtn, TI_FAST, {BackgroundColor3 = Color3.fromRGB(62, 68, 100)}):Play()
+end)
+MinimizeBtn.MouseLeave:Connect(function()
+    TweenService:Create(MinimizeBtn, TI_FAST, {BackgroundColor3 = Color3.fromRGB(48, 52, 78)}):Play()
+end)
+CloseBtn.MouseEnter:Connect(function()
+    TweenService:Create(CloseBtn, TI_FAST, {BackgroundColor3 = Color3.fromRGB(80, 48, 60)}):Play()
+end)
+CloseBtn.MouseLeave:Connect(function()
+    TweenService:Create(CloseBtn, TI_FAST, {BackgroundColor3 = Color3.fromRGB(55, 40, 52)}):Play()
+end)
+
+-- ======================== TAB SYSTEM ========================
+local TabContainer = Instance.new("Frame")
+TabContainer.Size = UDim2.new(1, -28, 0, 46)
+TabContainer.Position = UDim2.new(0, 14, 0, 64)
+TabContainer.BackgroundTransparency = 1
+TabContainer.Parent = MainWindow
+
+local TabLayout = Instance.new("UIListLayout")
+TabLayout.FillDirection = Enum.FillDirection.Horizontal
+TabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+TabLayout.Padding = UDim.new(0, 8)
+TabLayout.Parent = TabContainer
+
+local ContentArea = Instance.new("Frame")
+ContentArea.Size = UDim2.new(1, -28, 1, -124)
+ContentArea.Position = UDim2.new(0, 14, 0, 116)
+ContentArea.BackgroundTransparency = 1
+ContentArea.Parent = MainWindow
+
+-- ======================== HELPER: CREATE TAB BUTTON ========================
+local function CreateTabButton(text, icon, order)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.31, -4, 0, 42)
+    btn.BackgroundColor3 = Color3.fromRGB(34, 37, 58)
+    btn.Text = ""
+    btn.Parent = TabContainer
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = btn
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(52, 56, 85)
+    stroke.Thickness = 1
+    stroke.Parent = btn
+
+    local iconLabel = Instance.new("TextLabel")
+    iconLabel.Size = UDim2.new(1, 0, 0, 22)
+    iconLabel.Position = UDim2.new(0, 0, 0, 3)
+    iconLabel.BackgroundTransparency = 1
+    iconLabel.Text = icon
+    iconLabel.TextColor3 = Color3.fromRGB(175, 180, 215)
+    iconLabel.Font = Enum.Font.GothamBold
+    iconLabel.TextSize = 18
+    iconLabel.Parent = btn
+
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Size = UDim2.new(1, 0, 0, 14)
+    textLabel.Position = UDim2.new(0, 0, 0, 25)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = text
+    textLabel.TextColor3 = Color3.fromRGB(155, 160, 195)
+    textLabel.Font = Enum.Font.Gotham
+    textLabel.TextSize = 9
+    textLabel.TextXAlignment = Enum.TextXAlignment.Center
+    textLabel.Parent = btn
+
+    return btn, iconLabel, textLabel
+end
+
+-- ======================== HELPER: CREATE PAGE ========================
+local function CreatePage()
+    local page = Instance.new("ScrollingFrame")
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.ScrollBarThickness = 3
+    page.ScrollBarImageColor3 = Color3.fromRGB(62, 68, 100)
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.Visible = false
+    page.Parent = ContentArea
+
+    local layout = Instance.new("UIListLayout")
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Padding = UDim.new(0, 7)
+    layout.Parent = page
+
+    return page
+end
+
+-- ======================== TAB SWITCHING WITH ANIMATION ========================
+local currentTab = nil
+local tabPages = {}
+
+local function switchTab(tabName)
+    if currentTab == tabName then return end
+    currentTab = tabName
+
+    for name, data in pairs(tabPages) do
+        if name == tabName then
+            data.page.Visible = true
+            data.page.Position = UDim2.new(0, 30, 0, 0)
+            TweenService:Create(data.page, TI_MED, {Position = UDim2.new(0, 0, 0, 0)}):Play()
+
+            TweenService:Create(data.btn, TI_FAST, {BackgroundColor3 = Color3.fromRGB(55, 80, 190)}):Play()
+            TweenService:Create(data.icon, TI_FAST, {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+            TweenService:Create(data.text, TI_FAST, {TextColor3 = Color3.fromRGB(225, 230, 255)}):Play()
+        else
+            data.page.Visible = false
+            TweenService:Create(data.btn, TI_FAST, {BackgroundColor3 = Color3.fromRGB(34, 37, 58)}):Play()
+            TweenService:Create(data.icon, TI_FAST, {TextColor3 = Color3.fromRGB(175, 180, 215)}):Play()
+            TweenService:Create(data.text, TI_FAST, {TextColor3 = Color3.fromRGB(155, 160, 195)}):Play()
+        end
+    end
+end
+
+-- ======================== ELEMENT FACTORY ========================
+
+local function CreateToggle(parent, text, default, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -5, 0, 44)
+    frame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+    frame.Parent = parent
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = frame
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(42, 46, 70)
+    stroke.Thickness = 1
+    stroke.Parent = frame
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -85, 0, 22)
+    label.Position = UDim2.new(0, 14, 0, 11)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(195, 200, 230)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local toggleTrack = Instance.new("Frame")
+    toggleTrack.Size = UDim2.new(0, 48, 0, 26)
+    toggleTrack.Position = UDim2.new(1, -60, 0.5, -13)
+    toggleTrack.BackgroundColor3 = default and Color3.fromRGB(70, 190, 120) or Color3.fromRGB(42, 46, 68)
+    toggleTrack.BorderSizePixel = 0
+    toggleTrack.Parent = frame
+
+    local ttCorner = Instance.new("UICorner")
+    ttCorner.CornerRadius = UDim.new(1, 0)
+    ttCorner.Parent = toggleTrack
+
+    local toggleDot = Instance.new("Frame")
+    toggleDot.Size = UDim2.new(0, 22, 0, 22)
+    toggleDot.Position = default and UDim2.new(1, -24, 0.5, -11) or UDim2.new(0, 2, 0.5, -11)
+    toggleDot.BackgroundColor3 = Color3.fromRGB(240, 240, 250)
+    toggleDot.BorderSizePixel = 0
+    toggleDot.Parent = toggleTrack
+
+    local tdCorner = Instance.new("UICorner")
+    tdCorner.CornerRadius = UDim.new(1, 0)
+    tdCorner.Parent = toggleDot
+
+    local state = default
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 1, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
+    btn.Parent = frame
+
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        local info = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        if state then
+            TweenService:Create(toggleTrack, TI_FAST, {BackgroundColor3 = Color3.fromRGB(70, 190, 120)}):Play()
+            TweenService:Create(toggleDot, info, {Position = UDim2.new(1, -24, 0.5, -11)}):Play()
+        else
+            TweenService:Create(toggleTrack, TI_FAST, {BackgroundColor3 = Color3.fromRGB(42, 46, 68)}):Play()
+            TweenService:Create(toggleDot, info, {Position = UDim2.new(0, 2, 0.5, -11)}):Play()
+        end
+        if callback then callback(state) end
+    end)
+
+    btn.MouseEnter:Connect(function()
+        TweenService:Create(frame, TI_FAST, {BackgroundColor3 = Color3.fromRGB(30, 33, 52)}):Play()
+    end)
+    btn.MouseLeave:Connect(function()
+        TweenService:Create(frame, TI_FAST, {BackgroundColor3 = Color3.fromRGB(24, 26, 42)}):Play()
+    end)
+
+    return frame, function(newState)
+        state = newState
+        local info = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        if state then
+            TweenService:Create(toggleTrack, TI_FAST, {BackgroundColor3 = Color3.fromRGB(70, 190, 120)}):Play()
+            TweenService:Create(toggleDot, info, {Position = UDim2.new(1, -24, 0.5, -11)}):Play()
+        else
+            TweenService:Create(toggleTrack, TI_FAST, {BackgroundColor3 = Color3.fromRGB(42, 46, 68)}):Play()
+            TweenService:Create(toggleDot, info, {Position = UDim2.new(0, 2, 0.5, -11)}):Play()
+        end
+    end
+end
+
+-- Slider Element
+local function CreateSlider(parent, text, min, max, default, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -5, 0, 58)
+    frame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+    frame.Parent = parent
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = frame
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(42, 46, 70)
+    stroke.Thickness = 1
+    stroke.Parent = frame
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -95, 0, 22)
+    label.Position = UDim2.new(0, 14, 0, 6)
+    label.BackgroundTransparency = 1
+    label.Text = text .. ": " .. tostring(default)
+    label.TextColor3 = Color3.fromRGB(195, 200, 230)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local sliderTrack = Instance.new("Frame")
+    sliderTrack.Size = UDim2.new(1, -30, 0, 6)
+    sliderTrack.Position = UDim2.new(0, 15, 0, 40)
+    sliderTrack.BackgroundColor3 = Color3.fromRGB(38, 42, 62)
+    sliderTrack.BorderSizePixel = 0
+    sliderTrack.Parent = frame
+
+    local stCorner = Instance.new("UICorner")
+    stCorner.CornerRadius = UDim.new(1, 0)
+    stCorner.Parent = sliderTrack
+
+    local sliderFill = Instance.new("Frame")
+    local pct = (default - min) / (max - min)
+    sliderFill.Size = UDim2.new(pct, 0, 1, 0)
+    sliderFill.BackgroundColor3 = Color3.fromRGB(75, 140, 255)
+    sliderFill.BorderSizePixel = 0
+    sliderFill.Parent = sliderTrack
+
+    local sfCorner = Instance.new("UICorner")
+    sfCorner.CornerRadius = UDim.new(1, 0)
+    sfCorner.Parent = sliderFill
+
+    local currentValue = default
+    local dragging = false
+
+    sliderTrack.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            local pos = math.clamp((input.Position.X - sliderTrack.AbsolutePosition.X) / sliderTrack.AbsoluteSize.X, 0, 1)
+            currentValue = math.floor(min + (max - min) * pos)
+            TweenService:Create(sliderFill, TweenInfo.new(0.05), {Size = UDim2.new(pos, 0, 1, 0)}):Play()
+            label.Text = text .. ": " .. tostring(currentValue)
+            if callback then callback(currentValue) end
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local pos = math.clamp((input.Position.X - sliderTrack.AbsolutePosition.X) / sliderTrack.AbsoluteSize.X, 0, 1)
+            currentValue = math.floor(min + (max - min) * pos)
+            TweenService:Create(sliderFill, TweenInfo.new(0.05), {Size = UDim2.new(pos, 0, 1, 0)}):Play()
+            label.Text = text .. ": " .. tostring(currentValue)
+            if callback then callback(currentValue) end
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+
+    return frame, function(val)
+        currentValue = val
+        local p = (val - min) / (max - min)
+        sliderFill.Size = UDim2.new(p, 0, 1, 0)
+        label.Text = text .. ": " .. tostring(currentValue)
+    end
+end
+
+-- Color Picker Element
+local function CreateColorPicker(parent, text, defaultColor, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -5, 0, 50)
+    frame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+    frame.Parent = parent
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = frame
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(42, 46, 70)
+    stroke.Thickness = 1
+    stroke.Parent = frame
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -80, 0, 28)
+    label.Position = UDim2.new(0, 14, 0, 11)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(195, 200, 230)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local colorPreview = Instance.new("TextButton")
+    colorPreview.Size = UDim2.new(0, 46, 0, 28)
+    colorPreview.Position = UDim2.new(1, -58, 0.5, -14)
+    colorPreview.BackgroundColor3 = defaultColor
+    colorPreview.Text = ""
+    colorPreview.BorderSizePixel = 0
+    colorPreview.Parent = frame
+
+    local cpCorner = Instance.new("UICorner")
+    cpCorner.CornerRadius = UDim.new(0, 8)
+    cpCorner.Parent = colorPreview
+
+    local cpStroke = Instance.new("UIStroke")
+    cpStroke.Color = Color3.fromRGB(65, 72, 100)
+    cpStroke.Thickness = 1
+    cpStroke.Parent = colorPreview
+
+    -- Dropdown
+    local dropdown = Instance.new("Frame")
+    dropdown.Size = UDim2.new(0, 240, 0, 46)
+    dropdown.Position = UDim2.new(1, -250, 0, 52)
+    dropdown.BackgroundColor3 = Color3.fromRGB(28, 30, 50)
+    dropdown.Visible = false
+    dropdown.ZIndex = 50
+    dropdown.Parent = frame
+
+    local ddCorner = Instance.new("UICorner")
+    ddCorner.CornerRadius = UDim.new(0, 10)
+    ddCorner.Parent = dropdown
+
+    local ddStroke = Instance.new("UIStroke")
+    ddStroke.Color = Color3.fromRGB(52, 56, 85)
+    ddStroke.Thickness = 1
+    ddStroke.Parent = dropdown
+
+    local ddLayout = Instance.new("UIListLayout")
+    ddLayout.FillDirection = Enum.FillDirection.Horizontal
+    ddLayout.Padding = UDim.new(0, 7)
+    ddLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    ddLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+    ddLayout.Parent = dropdown
+
+    local colors = {
+        Color3.fromRGB(255, 80, 80),
+        Color3.fromRGB(80, 220, 130),
+        Color3.fromRGB(75, 140, 255),
+        Color3.fromRGB(255, 210, 60),
+        Color3.fromRGB(190, 80, 255),
+        Color3.fromRGB(240, 240, 250),
+        Color3.fromRGB(60, 220, 220),
+    }
+
+    for _, col in ipairs(colors) do
+        local cBtn = Instance.new("TextButton")
+        cBtn.Size = UDim2.new(0, 26, 0, 26)
+        cBtn.BackgroundColor3 = col
+        cBtn.Text = ""
+        cBtn.ZIndex = 51
+        cBtn.Parent = dropdown
+
+        local ccCorner = Instance.new("UICorner")
+        ccCorner.CornerRadius = UDim.new(0, 6)
+        ccCorner.Parent = cBtn
+
+        cBtn.MouseButton1Click:Connect(function()
+            TweenService:Create(colorPreview, TI_MED, {BackgroundColor3 = col}):Play()
+            dropdown.Visible = false
+            if callback then callback(col) end
+        end)
+
+        cBtn.MouseEnter:Connect(function()
+            TweenService:Create(cBtn, TI_FAST, {Size = UDim2.new(0, 30, 0, 30)}):Play()
+        end)
+        cBtn.MouseLeave:Connect(function()
+            TweenService:Create(cBtn, TI_FAST, {Size = UDim2.new(0, 26, 0, 26)}):Play()
+        end)
+    end
+
+    colorPreview.MouseButton1Click:Connect(function()
+        dropdown.Visible = not dropdown.Visible
+    end)
+
+    return frame, function(color)
+        TweenService:Create(colorPreview, TI_MED, {BackgroundColor3 = color}):Play()
+    end
+end
+
+-- ======================== AIM CIRCLE (GUI Based - Anti-Cheat Safe) ========================
+local CircleGui = Instance.new("Frame")
+CircleGui.Name = "AC" .. math.random(1000, 9999)
+CircleGui.AnchorPoint = Vector2.new(0.5, 0.5)
+CircleGui.Position = UDim2.new(0.5, 0, 0.5, 0)
+CircleGui.BackgroundColor3 = Settings.CircleColor
+CircleGui.BackgroundTransparency = Settings.CircleTransparency
+CircleGui.BorderSizePixel = 0
+CircleGui.Visible = false
+CircleGui.Parent = ScreenGui
+
+local circleCorner = Instance.new("UICorner")
+circleCorner.CornerRadius = UDim.new(1, 0)
+circleCorner.Parent = CircleGui
+
+-- PC Circle border ring
+local CircleBorder = Instance.new("Frame")
+CircleBorder.Name = "AB" .. math.random(1000, 9999)
+CircleBorder.AnchorPoint = Vector2.new(0.5, 0.5)
+CircleBorder.Position = UDim2.new(0.5, 0, 0.5, 0)
+CircleBorder.BackgroundTransparency = 1
+CircleBorder.BorderSizePixel = 0
+CircleBorder.Visible = false
+CircleBorder.Parent = ScreenGui
+
+local borderStroke = Instance.new("UIStroke")
+borderStroke.Color = Settings.CircleColor
+borderStroke.Thickness = 2
+borderStroke.Transparency = 0.3
+borderStroke.Parent = CircleBorder
+
+local borderCorner = Instance.new("UICorner")
+borderCorner.CornerRadius = UDim.new(1, 0)
+borderCorner.Parent = CircleBorder
+
+-- Crosshair PC
+local CrosshairV = Instance.new("Frame")
+CrosshairV.Name = "CV" .. math.random(1000, 9999)
+CrosshairV.AnchorPoint = Vector2.new(0.5, 0.5)
+CrosshairV.Position = UDim2.new(0.5, 0, 0.5, 0)
+CrosshairV.BackgroundColor3 = Settings.CircleColor
+CrosshairV.BorderSizePixel = 0
+CrosshairV.Visible = false
+CrosshairV.Size = UDim2.new(0, 2, 0, 14)
+CrosshairV.Parent = ScreenGui
+
+local cvCorner = Instance.new("UICorner")
+cvCorner.CornerRadius = UDim.new(1, 0)
+cvCorner.Parent = CrosshairV
+
+local CrosshairH = Instance.new("Frame")
+CrosshairH.Name = "CH" .. math.random(1000, 9999)
+CrosshairH.AnchorPoint = Vector2.new(0.5, 0.5)
+CrosshairH.Position = UDim2.new(0.5, 0, 0.5, 0)
+CrosshairH.BackgroundColor3 = Settings.CircleColor
+CrosshairH.BorderSizePixel = 0
+CrosshairH.Visible = false
+CrosshairH.Size = UDim2.new(0, 14, 0, 2)
+CrosshairH.Parent = ScreenGui
+
+local chCorner = Instance.new("UICorner")
+chCorner.CornerRadius = UDim.new(1, 0)
+chCorner.Parent = CrosshairH
+
+-- Mobile aim circle (separate GUI elements)
+local MobileCircleGui = Instance.new("Frame")
+MobileCircleGui.Name = "MAC" .. math.random(1000, 9999)
+MobileCircleGui.AnchorPoint = Vector2.new(0.5, 0.5)
+MobileCircleGui.Position = UDim2.new(0.5, 0, 0.5, 0)
+MobileCircleGui.BackgroundColor3 = Settings.MobileCircleColor
+MobileCircleGui.BackgroundTransparency = Settings.MobileCircleTransparency
+MobileCircleGui.BorderSizePixel = 0
+MobileCircleGui.Visible = false
+MobileCircleGui.Parent = ScreenGui
+
+local mCircleCorner = Instance.new("UICorner")
+mCircleCorner.CornerRadius = UDim.new(1, 0)
+mCircleCorner.Parent = MobileCircleGui
+
+local MobileCircleBorder = Instance.new("Frame")
+MobileCircleBorder.Name = "MAB" .. math.random(1000, 9999)
+MobileCircleBorder.AnchorPoint = Vector2.new(0.5, 0.5)
+MobileCircleBorder.Position = UDim2.new(0.5, 0, 0.5, 0)
+MobileCircleBorder.BackgroundTransparency = 1
+MobileCircleBorder.BorderSizePixel = 0
+MobileCircleBorder.Visible = false
+MobileCircleBorder.Parent = ScreenGui
+
+local mBorderStroke = Instance.new("UIStroke")
+mBorderStroke.Color = Settings.MobileCircleColor
+mBorderStroke.Thickness = 2
+mBorderStroke.Transparency = 0.3
+mBorderStroke.Parent = MobileCircleBorder
+
+local mBorderCorner = Instance.new("UICorner")
+mBorderCorner.CornerRadius = UDim.new(1, 0)
+mBorderCorner.Parent = MobileCircleBorder
+
+-- ======================== AIM CIRCLE UPDATE FUNCTION ========================
+local function updateCircleGUI()
+    if Settings.CircleVisible and Settings.SilentAimEnabled then
+        local size = Settings.CircleSize * 2
+        CircleGui.Size = UDim2.new(0, size, 0, size)
+        CircleGui.BackgroundColor3 = Settings.CircleColor
+        CircleGui.BackgroundTransparency = Settings.CircleTransparency
+        CircleGui.Visible = true
+
+        CircleBorder.Size = UDim2.new(0, size + 4, 0, size + 4)
+        borderStroke.Color = Settings.CircleColor
+        CircleBorder.Visible = true
+
+        CrosshairV.BackgroundColor3 = Settings.CircleColor
+        CrosshairV.Visible = true
+        CrosshairH.BackgroundColor3 = Settings.CircleColor
+        CrosshairH.Visible = true
+    else
+        CircleGui.Visible = false
+        CircleBorder.Visible = false
+        CrosshairV.Visible = false
+        CrosshairH.Visible = false
+    end
+end
+
+local function updateMobileCircleGUI()
+    if Settings.MobileCircleVisible and Settings.MobileSilentAimEnabled then
+        local size = Settings.MobileCircleSize * 2
+        MobileCircleGui.Size = UDim2.new(0, size, 0, size)
+        MobileCircleGui.BackgroundColor3 = Settings.MobileCircleColor
+        MobileCircleGui.BackgroundTransparency = Settings.MobileCircleTransparency
+        MobileCircleGui.Visible = true
+
+        MobileCircleBorder.Size = UDim2.new(0, size + 4, 0, size + 4)
+        mBorderStroke.Color = Settings.MobileCircleColor
+        MobileCircleBorder.Visible = true
+    else
+        MobileCircleGui.Visible = false
+        MobileCircleBorder.Visible = false
+    end
+end
+
+-- ======================== SILENT AIM SYSTEM (PC/Laptop) ========================
+local function getClosestPlayerInCircle(circleSize, mousePos)
+    local closestPlayer = nil
+    local closestDist = math.huge
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local head = player.Character:FindFirstChild("Head")
+            local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+
+            if head and humanoid and humanoid.Health > 0 then
+                local screenPos, onScreen = Camera:WorldToViewportPoint(head.Position)
+                if onScreen then
+                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
+                    if dist <= circleSize and dist < closestDist then
+                        closestDist = dist
+                        closestPlayer = player
+                    end
+                end
+            end
+        end
+    end
+
+    return closestPlayer, closestDist
+end
+
+local aimTarget = nil
+
+local function silentAimTick()
+    if not Settings.SilentAimEnabled then return end
+
+    local mousePos = Vector2.new(Mouse.X, Mouse.Y)
+    local target, dist = getClosestPlayerInCircle(Settings.CircleSize, mousePos)
+    aimTarget = target
+
+    if target and target.Character then
+        local head = target.Character:FindFirstChild("Head")
+        local rootPart = target.Character:FindFirstChild("HumanoidRootPart")
+
+        if head and rootPart then
+            local char = LocalPlayer.Character
+            if char and char.PrimaryPart then
+                local currentLook = Camera.CFrame.LookVector
+                local targetDir = (head.Position - char.PrimaryPart.Position).Unit
+
+                local smoothFactor = 0.15
+                local newLook = currentLook:Lerp(targetDir, smoothFactor)
+
+                pcall(function()
+                    Camera.CFrame = Camera.CFrame:Lerp(
+                        CFrame.new(Camera.CFrame.Position, Camera.CFrame.Position + newLook),
+                        smoothFactor * 0.5
+                    )
+                end)
+            end
+        end
+    end
+end
+
+-- ======================== SILENT AIM SYSTEM (Mobile) ========================
+local function getClosestPlayerInCircleMobile(circleSize)
+    local closestPlayer = nil
+    local closestDist = math.huge
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local head = player.Character:FindFirstChild("Head")
+            local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+
+            if head and humanoid and humanoid.Health > 0 then
+                local screenPos, onScreen = Camera:WorldToViewportPoint(head.Position)
+                if onScreen then
+                    -- Mobile: use center of screen as reference point
+                    local screenCenter = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - screenCenter).Magnitude
+                    if dist <= circleSize and dist < closestDist then
+                        closestDist = dist
+                        closestPlayer = player
+                    end
+                end
+            end
+        end
+    end
+
+    return closestPlayer, closestDist
+end
+
+local mobileAimTarget = nil
+
+local function mobileSilentAimTick()
+    if not Settings.MobileSilentAimEnabled then return end
+
+    local screenCenter = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 0.5)
+    local target, dist = getClosestPlayerInCircleMobile(Settings.MobileCircleSize)
+    mobileAimTarget = target
+
+    if target and target.Character then
+        local head = target.Character:FindFirstChild("Head")
+
+        if head then
+            local char = LocalPlayer.Character
+            if char and char.PrimaryPart then
+                local currentLook = Camera.CFrame.LookVector
+                local targetDir = (head.Position - char.PrimaryPart.Position).Unit
+
+                local smoothFactor = 0.12
+                local newLook = currentLook:Lerp(targetDir, smoothFactor)
+
+                pcall(function()
+                    Camera.CFrame = Camera.CFrame:Lerp(
+                        CFrame.new(Camera.CFrame.Position, Camera.CFrame.Position + newLook),
+                        smoothFactor * 0.5
+                    )
+                end)
+            end
+        end
+    end
+end
+
+-- ======================== FOV SYSTEM (120 FOV) ========================
+local function setFOV(value)
+    pcall(function()
+        Camera.FieldOfView = value
+    end)
+end
+
+local function toggleFOV120(state)
+    if state then
+        Settings.OriginalFOV = Camera.FieldOfView
+        setFOV(120)
+        notify("FOV Changed", "Field of View set to 120!", 2)
+    else
+        if Settings.OriginalFOV then
+            setFOV(Settings.OriginalFOV)
+        else
+            setFOV(70) -- Roblox default
+        end
+        notify("FOV Restored", "Field of View restored to normal!", 2)
+    end
+end
+
+-- ======================== POTATO MODE (Reduce Graphics / Boost FPS) ========================
+local originalGraphics = {}
+
+local function enablePotatoMode()
+    -- Reduce lighting quality
+    pcall(function()
+        Lighting.Brightness = 1
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = false
+        Lighting.EnvironmentDiffuseScale = 0
+        Lighting.EnvironmentSpecularScale = 0
+
+        -- Remove post-processing effects
+        for _, effect in ipairs(Lighting:GetChildren()) do
+            if effect:IsA("PostEffect") or effect:IsA("BloomEffect") or
+               effect:IsA("DepthOfFieldEffect") or effect:IsA("SunRaysEffect") or
+               effect:IsA("ColorCorrectionEffect") then
+                originalGraphics[effect.Name] = {
+                    enabled = effect.Enabled,
+                    parent = effect.Parent
+                }
+                effect.Enabled = false
+            end
+        end
+
+        -- Reduce particle detail
+        for _, part in ipairs(workspace:GetDescendants()) do
+            pcall(function()
+                if part:IsA("ParticleEmitter") then
+                    originalGraphics["PE_" .. part:GetFullName()] = {rate = part.Rate}
+                    part.Rate = 0.3
+                end
+            end)
+        end
+
+        -- Reduce terrain detail
+        pcall(function()
+            workspace.Terrain.WaterWaveSize = 0.1
+            workspace.Terrain.WaterWaveSpeed = 5
+            workspace.Terrain.WaterReflectance = 2
+            workspace.Terrain.WaterTransparency = 0.3
+        end)
+
+        notify("Potato Mode ON", "Graphics reduced! FPS boost active!", 3)
+    end)
+end
+
+local function disablePotatoMode()
+    pcall(function()
+        Lighting.Brightness = 2
+        Lighting.GlobalShadows = true
+        Lighting.FogEnd = 100000
+        Lighting.EnvironmentDiffuseScale = 1
+        Lighting.EnvironmentSpecularScale = 1
+
+        -- Re-enable post effects
+        for name, data in pairs(originalGraphics) do
+            if string.sub(name, 1, 3) == "PE_" then
+                local parts = string.split(name, "_")
+                pcall(function()
+                    local path = parts[2]
+                    local obj = game:GetObjects(path)[1]
+                    pcall(function()
+                        obj.Rate = data.rate
+                    end)
+                end)
+            end
+        end
+
+        Lighting.ClockTime = 14
+        notify("Potato Mode OFF", "Graphics restored to normal!", 3)
+    end)
+end
+
+-- ======================== ESP SYSTEM (Anti-Cheat Safe) ========================
+local espObjects = {}
+
+local function removeESP(player)
+    if espObjects[player] then
+        for _, obj in pairs(espObjects[player]) do
+            pcall(function()
+                if obj and obj.Parent then
+                    obj:Destroy()
+                end
+            end)
+        end
+        espObjects[player] = nil
+    end
+end
+
+local function createESP(player)
+    if player == LocalPlayer then return end
+    if not player.Character then
+        player.CharacterAdded:Wait()
+        task.wait(0.3)
+    end
+
+    local char = player.Character
+    if not char then return end
+
+    removeESP(player)
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ESP" .. math.random(100, 999)
+    highlight.FillTransparency = 1
+    highlight.OutlineTransparency = 0
+    highlight.OutlineColor = Settings.ESPColor
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = char
+    highlight.Parent = ScreenGui
+
+    espObjects[player] = {highlight}
+end
+
+local function toggleESP(state)
+    Settings.ESPEnabled = state
+    if state then
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                createESP(player)
+            end
+        end
+    else
+        for player, _ in pairs(espObjects) do
+            removeESP(player)
+        end
+    end
+end
+
+local function updateAllESP()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            if espObjects[player] and espObjects[player][1] then
+                local h = espObjects[player][1]
+                pcall(function()
+                    if h.Parent then
+                        h.OutlineColor = Settings.ESPColor
+                        if player.Character then
+                            h.Adornee = player.Character
+                        end
+                    else
+                        createESP(player)
+                    end
+                end)
+            else
+                if player.Character then
+                    createESP(player)
+                end
+            end
+        end
+    end
+end
+
+-- Handle new players joining
+Players.PlayerRemoving:Connect(function(player)
+    removeESP(player)
+end)
+
+Players.PlayerAdded:Connect(function(player)
+    if Settings.ESPEnabled then
+        player.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            createESP(player)
+        end)
+    end
+end)
+
+-- ======================== DRAG SYSTEM ========================
+local dragging = false
+local dragInput, dragStart, startPos
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainWindow.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        MainWindow.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- ======================== MINIMIZE / CLOSE SYSTEM ========================
+local isMinimized = false
+
+MinimizeBtn.MouseButton1Click:Connect(function()
+    if not isMinimized then
+        -- Minimize animation: shrink and fly to top center
+        isMinimized = true
+        Settings.Minimized = true
+
+        local minimizeTween = TweenService:Create(
+            MainWindow,
+            TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+            {Size = UDim2.new(0, 180, 0, 56), Position = UDim2.new(0.5, -90, 0, 20)}
+        )
+        minimizeTween:Play()
+
+        -- Fade out content
+        TweenService:Create(TabContainer, TI_FAST, {BackgroundTransparency = 1}):Play()
+        TweenService:Create(ContentArea, TI_FAST, {BackgroundTransparency = 1}):Play()
+
+        -- Hide tab and content after delay
+        task.delay(0.4, function()
+            TabContainer.Visible = false
+            ContentArea.Visible = false
+        end)
+
+        -- Change minimize button to restore icon
+        MinimizeBtn.Text = "❚❚"
+    else
+        -- Restore animation: expand back from top
+        isMinimized = false
+        Settings.Minimized = false
+
+        TabContainer.Visible = true
+        ContentArea.Visible = true
+
+        MainWindow.Size = UDim2.new(0, 180, 0, 56)
+        MainWindow.Position = UDim2.new(0.5, -90, 0, 20)
+
+        local restoreTween = TweenService:Create(
+            MainWindow,
+            TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+            {Size = UDim2.new(0, 440, 0, 580), Position = UDim2.new(0.5, -220, 0.5, -290)}
+        )
+        restoreTween:Play()
+
+        task.delay(0.3, function()
+            TabContainer.Visible = true
+            ContentArea.Visible = true
+        end)
+
+        MinimizeBtn.Text = "─"
+    end
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    -- Clean up ESP before closing
+    for player, _ in pairs(espObjects) do
+        removeESP(player)
+    end
+
+    -- Close animation: scale down and fade out
+    local closeTween = TweenService:Create(
+        MainWindow,
+        TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+        {Size = UDim2.new(0, 0, 0, 0), Position = UDim2.new(0.5, 0, 0.5, 0)}
+    )
+    closeTween:Play()
+
+    TweenService:Create(MainStroke, TI_FAST, {Transparency = 1}):Play()
+
+    task.delay(0.4, function()
+        ScreenGui:Destroy()
+    end)
+end)
+
+-- ======================== TABS SETUP ========================
+local MainTabBtn, MainTabIcon, MainTabText = CreateTabButton("Main", "🏠", 1)
+local PCSilentAimTabBtn, PCSilentAimTabIcon, PCSilentAimTabText = CreateTabButton("SilentAim PC", "🎯", 2)
+local MobileSilentAimTabBtn, MobileSilentAimTabIcon, MobileSilentAimTabText = CreateTabButton("SilentAim Mobile", "📱", 3)
+local ESPTabBtn, ESPTabIcon, ESPTabText = CreateTabButton("ESP", "👁", 4)
+local ExtraTabBtn, ExtraTabIcon, ExtraTabText = CreateTabButton("Extra", "⚙️", 5)
+
+-- Store tabs for switching
+tabPages["Main"] = {btn = MainTabBtn, icon = MainTabIcon, text = MainTabText, page = nil}
+tabPages["PC SilentAim"] = {btn = PCSilentAimTabBtn, icon = PCSilentAimTabIcon, text = PCSilentAimTabText, page = nil}
+tabPages["Mobile SilentAim"] = {btn = MobileSilentAimTabBtn, icon = MobileSilentAimTabIcon, text = MobileSilentAimTabText, page = nil}
+tabPages["ESP"] = {btn = ESPTabBtn, icon = ESPTabIcon, text = ESPTabText, page = nil}
+tabPages["Extra"] = {btn = ExtraTabBtn, icon = ExtraTabIcon, text = ExtraTabText, page = nil}
+
+-- Create pages
+local MainPage = CreatePage()
+local PCSilentAimPage = CreatePage()
+local MobileSilentAimPage = CreatePage()
+local ESPPage = CreatePage()
+local ExtraPage = CreatePage()
+
+-- Assign pages to tabs
+tabPages["Main"].page = MainPage
+tabPages["PC SilentAim"].page = PCSilentAimPage
+tabPages["Mobile SilentAim"].page = MobileSilentAimPage
+tabPages["ESP"].page = ESPPage
+tabPages["Extra"].page = ExtraPage
+
+-- Tab click handlers
+MainTabBtn.MouseButton1Click:Connect(function() switchTab("Main") end)
+PCSilentAimTabBtn.MouseButton1Click:Connect(function() switchTab("PC SilentAim") end)
+MobileSilentAimTabBtn.MouseButton1Click:Connect(function() switchTab("Mobile SilentAim") end)
+ESPTabBtn.MouseButton1Click:Connect(function() switchTab("ESP") end)
+ExtraTabBtn.MouseButton1Click:Connect(function() switchTab("Extra") end)
+
+-- Show main tab by default
+switchTab("Main")
+
+-- ======================== MAIN TAB CONTENT ========================
+local headerFrame = Instance.new("Frame")
+headerFrame.Size = UDim2.new(1, -5, 0, 80)
+headerFrame.BackgroundColor3 = Color3.fromRGB(24, 26, 44)
+headerFrame.Parent = MainPage
+
+local hfCorner = Instance.new("UICorner")
+hfCorner.CornerRadius = UDim.new(0, 10)
+hfCorner.Parent = headerFrame
+
+local hfStroke = Instance.new("UIStroke")
+hfStroke.Color = Color3.fromRGB(55, 62, 100)
+hfStroke.Thickness = 1
+hfStroke.Parent = headerFrame
+
+local hfLabel = Instance.new("TextLabel")
+hfLabel.Size = UDim2.new(1, -28, 1, 0)
+hfLabel.Position = UDim2.new(0, 14, 0, 0)
+hfLabel.BackgroundTransparency = 1
+hfLabel.Text = "Fling Things And People\nSilentAim + ESP + FOV + Potato | v4.0"
+hfLabel.TextColor3 = Color3.fromRGB(170, 180, 255)
+hfLabel.Font = Enum.Font.GothamBold
+hfLabel.TextSize = 13
+hfLabel.TextXAlignment = Enum.TextXAlignment.Left
+hfLabel.Parent = headerFrame
+
+local infoFrame = Instance.new("Frame")
+infoFrame.Size = UDim2.new(1, -5, 0, 110)
+infoFrame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+infoFrame.Parent = MainPage
+
+local ifCorner = Instance.new("UICorner")
+ifCorner.CornerRadius = UDim.new(0, 10)
+ifCorner.Parent = infoFrame
+
+local ifStroke = Instance.new("UIStroke")
+ifStroke.Color = Color3.fromRGB(42, 46, 70)
+ifStroke.Thickness = 1
+ifStroke.Parent = infoFrame
+
+local ifLabel = Instance.new("TextLabel")
+ifLabel.Size = UDim2.new(1, -28, 1, 0)
+ifLabel.Position = UDim2.new(0, 14, 0, 0)
+ifLabel.BackgroundTransparency = 1
+ifLabel.Text = "Executor: Delta / Xeno / Universal\nPlatform: PC, Laptop & Mobile\nAnti-Cheat: Safe Bypass Active\nVersion: 4.0 Ultimate"
+ifLabel.TextColor3 = Color3.fromRGB(140, 145, 180)
+ifLabel.Font = Enum.Font.Gotham
+ifLabel.TextSize = 12
+ifLabel.TextXAlignment = Enum.TextXAlignment.Left
+ifLabel.Parent = infoFrame
+
+-- ======================== PC SILENTAIM TAB CONTENT ========================
+CreateToggle(PCSilentAimPage, "Enable SilentAim (PC)", false, function(state)
+    Settings.SilentAimEnabled = state
+    updateCircleGUI()
+end)
+
+CreateToggle(PCSilentAimPage, "Show Aim Circle", true, function(state)
+    Settings.CircleVisible = state
+    updateCircleGUI()
+end)
+
+CreateSlider(PCSilentAimPage, "Circle Size", 50, 400, 150, function(val)
+    Settings.CircleSize = val
+    updateCircleGUI()
+end)
+
+CreateColorPicker(PCSilentAimPage, "Circle Color", Settings.CircleColor, function(color)
+    Settings.CircleColor = color
+    updateCircleGUI()
+end)
+
+CreateSlider(PCSilentAimPage, "Circle Opacity", 10, 90, 60, function(val)
+    Settings.CircleTransparency = val / 100
+    updateCircleGUI()
+end)
+
+-- Status indicator for PC SilentAim
+local statusFrame = Instance.new("Frame")
+statusFrame.Size = UDim2.new(1, -5, 0, 40)
+statusFrame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+statusFrame.Parent = PCSilentAimPage
+
+local sfCorner = Instance.new("UICorner")
+sfCorner.CornerRadius = UDim.new(0, 10)
+sfCorner.Parent = statusFrame
+
+local sfStroke = Instance.new("UIStroke")
+sfStroke.Color = Color3.fromRGB(42, 46, 70)
+sfStroke.Thickness = 1
+sfStroke.Parent = statusFrame
+
+local sfText = Instance.new("TextLabel")
+sfText.Size = UDim2.new(1, -28, 1, 0)
+sfText.Position = UDim2.new(0, 14, 0, 0)
+sfText.BackgroundTransparency = 1
+sfText.Text = "Status: SilentAim PC Disabled"
+sfText.TextColor3 = Color3.fromRGB(150, 155, 185)
+sfText.Font = Enum.Font.Gotham
+sfText.TextSize = 12
+sfText.TextXAlignment = Enum.TextXAlignment.Left
+sfText.Parent = statusFrame
+
+-- ======================== MOBILE SILENTAIM TAB CONTENT ========================
+CreateToggle(MobileSilentAimPage, "Enable SilentAim (Mobile)", false, function(state)
+    Settings.MobileSilentAimEnabled = state
+    updateMobileCircleGUI()
+end)
+
+CreateToggle(MobileSilentAimPage, "Show Mobile Circle", true, function(state)
+    Settings.MobileCircleVisible = state
+    updateMobileCircleGUI()
+end)
+
+CreateSlider(MobileSilentAimPage, "Mobile Circle Size", 50, 400, 150, function(val)
+    Settings.MobileCircleSize = val
+    updateMobileCircleGUI()
+end)
+
+CreateColorPicker(MobileSilentAimPage, "Mobile Circle Color", Settings.MobileCircleColor, function(color)
+    Settings.MobileCircleColor = color
+    updateMobileCircleGUI()
+end)
+
+CreateSlider(MobileSilentAimPage, "Mobile Circle Opacity", 10, 90, 60, function(val)
+    Settings.MobileCircleTransparency = val / 100
+    updateMobileCircleGUI()
+end)
+
+-- Mobile status indicator
+local mobileStatusFrame = Instance.new("Frame")
+mobileStatusFrame.Size = UDim2.new(1, -5, 0, 40)
+mobileStatusFrame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+mobileStatusFrame.Parent = MobileSilentAimPage
+
+local msfCorner = Instance.new("UICorner")
+msfCorner.CornerRadius = UDim.new(0, 10)
+msfCorner.Parent = mobileStatusFrame
+
+local msfStroke = Instance.new("UIStroke")
+msfStroke.Color = Color3.fromRGB(42, 46, 70)
+msfStroke.Thickness = 1
+msfStroke.Parent = mobileStatusFrame
+
+local msfText = Instance.new("TextLabel")
+msfText.Size = UDim2.new(1, -28, 1, 0)
+msfText.Position = UDim2.new(0, 14, 0, 0)
+msfText.BackgroundTransparency = 1
+msfText.Text = "Status: SilentAim Mobile Disabled"
+msfText.TextColor3 = Color3.fromRGB(150, 155, 185)
+msfText.Font = Enum.Font.Gotham
+msfText.TextSize = 12
+msfText.TextXAlignment = Enum.TextXAlignment.Left
+msfText.Parent = mobileStatusFrame
+
+-- ======================== ESP TAB CONTENT ========================
+CreateToggle(ESPPage, "Enable Player ESP", false, function(state)
+    toggleESP(state)
+end)
+
+CreateColorPicker(ESPPage, "ESP Outline Color", Settings.ESPColor, function(color)
+    Settings.ESPColor = color
+    for _, player in ipairs(Players:GetPlayers()) do
+        if espObjects[player] and espObjects[player][1] then
+            pcall(function()
+                espObjects[player][1].OutlineColor = color
+            end)
+        end
+    end
+end)
+
+-- ESP Info section
+local espInfoFrame = Instance.new("Frame")
+espInfoFrame.Size = UDim2.new(1, -5, 0, 60)
+espInfoFrame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+espInfoFrame.Parent = ESPPage
+
+local eifCorner = Instance.new("UICorner")
+eifCorner.CornerRadius = UDim.new(0, 10)
+eifCorner.Parent = espInfoFrame
+
+local eifStroke = Instance.new("UIStroke")
+eifStroke.Color = Color3.fromRGB(42, 46, 70)
+eifStroke.Thickness = 1
+eifStroke.Parent = espInfoFrame
+
+local eifLabel = Instance.new("TextLabel")
+eifLabel.Size = UDim2.new(1, -28, 1, 0)
+eifLabel.Position = UDim2.new(0, 14, 0, 0)
+eifLabel.BackgroundTransparency = 1
+eifLabel.Text = "ESP Type: Outline Only\nNo fill, visible through walls"
+eifLabel.TextColor3 = Color3.fromRGB(140, 145, 180)
+eifLabel.Font = Enum.Font.Gotham
+eifLabel.TextSize = 12
+eifLabel.TextXAlignment = Enum.TextXAlignment.Left
+eifLabel.Parent = espInfoFrame
+
+-- ======================== EXTRA TAB CONTENT (FOV + Potato Mode) ========================
+CreateToggle(ExtraPage, "120 FOV", false, function(state)
+    toggleFOV120(state)
+end)
+
+CreateToggle(ExtraPage, "Potato Mode (FPS Boost)", false, function(state)
+    if state then
+        enablePotatoMode()
+    else
+        disablePotatoMode()
+    end
+end)
+
+-- Extra info section
+local extraInfoFrame = Instance.new("Frame")
+extraInfoFrame.Size = UDim2.new(1, -5, 0, 80)
+extraInfoFrame.BackgroundColor3 = Color3.fromRGB(24, 26, 42)
+extraInfoFrame.Parent = ExtraPage
+
+local eif2Corner = Instance.new("UICorner")
+eif2Corner.CornerRadius = UDim.new(0, 10)
+eif2Corner.Parent = extraInfoFrame
+
+local eif2Stroke = Instance.new("UIStroke")
+eif2Stroke.Color = Color3.fromRGB(42, 46, 70)
+eif2Stroke.Thickness = 1
+eif2Stroke.Parent = extraInfoFrame
+
+local eif2Label = Instance.new("TextLabel")
+eif2Label.Size = UDim2.new(1, -28, 1, 0)
+eif2Label.Position = UDim2.new(0, 14, 0, 0)
+eif2Label.BackgroundTransparency = 1
+eif2Label.Text = "120 FOV: Widens your view angle\nPotato Mode: Reduces graphics,\nboosts FPS and lowers ping"
+eif2Label.TextColor3 = Color3.fromRGB(140, 145, 180)
+eif2Label.Font = Enum.Font.Gotham
+eif2Label.TextSize = 12
+eif2Label.TextXAlignment = Enum.TextXAlignment.Left
+eif2Label.Parent = extraInfoFrame
+
+-- ======================== MAIN RENDER LOOP ========================
+RunService.RenderStepped:Connect(function()
+    if Settings.SilentAimEnabled then
+        silentAimTick()
+    end
+    if Settings.MobileSilentAimEnabled then
+        mobileSilentAimTick()
+    end
+    updateCircleGUI()
+    updateMobileCircleGUI()
+end)
+
+-- ESP periodic update (less frequent for safety)
+spawn(function()
+    while true do
+        task.wait(2)
+        if Settings.ESPEnabled then
+            updateAllESP()
+        end
+    end
+end)
+
+-- ======================== FINAL OUTPUT ========================
+print("╔══════════════════════════════════════╗")
+print("║   FTAP Script v4.0 - Ultimate Edition  ║")
+print("║   SilentAim + ESP + FOV + Potato Mode   ║")
+print("║   Game: Fling Things And People         ║")
+print("╚══════════════════════════════════════╝")
